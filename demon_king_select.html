@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finn Bálor - Character Select</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+    /* --- RESET & LAYOUT --- */
+    * { box-sizing: border-box; user-select: none; }
+    
+    body {
+        margin: 0;
+        height: 100vh;
+        width: 100%;
+        background-color: #050505;
+        background-image: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #000000 100%);
+        font-family: 'Poppins', sans-serif;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    /* --- HEADER --- */
+    h1 {
+        margin: 0 0 20px 0;
+        font-weight: 800;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        font-size: clamp(1.2rem, 3vw, 2rem);
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        z-index: 10;
+    }
+
+    /* --- MAIN RECTANGULAR BOX --- */
+    .game-box {
+        position: relative;
+        width: 90vw;
+        max-width: 1400px;
+        height: 70vh;
+        max-height: 800px;
+        background: linear-gradient(180deg, #181818 0%, #0a0a0a 40%, #000000 100%);
+        border: 2px solid #333;
+        border-radius: 8px;
+        box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+    }
+
+    /* Inner Shadow Vignette for the box */
+    .game-box::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 100px rgba(0,0,0,0.8);
+        pointer-events: none;
+        z-index: 20;
+    }
+
+    /* --- TEXT DISPLAY (Top Right inside Box) --- */
+    .info-panel {
+        position: absolute;
+        top: 40px;
+        right: 50px;
+        text-align: right;
+        z-index: 30;
+        max-width: 500px;
+    }
+
+    .event-name {
+        font-size: clamp(1.5rem, 3vw, 3rem);
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 10px;
+        background: linear-gradient(to bottom, #ffffff, #999999);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        opacity: 0;
+        transform: translateY(-20px);
+        animation: fadeText 0.5s forwards;
+    }
+
+    .match-name {
+        font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+        color: #ff3333;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-weight: 600;
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeText 0.5s 0.1s forwards;
+    }
+
+    @keyframes fadeText {
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- CAROUSEL STAGE --- */
+    .stage {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: flex-end; /* Align images to bottom */
+        perspective: 1200px;
+    }
+
+    /* --- CHARACTER CARD --- */
+    .char-card {
+        position: absolute;
+        bottom: 0;
+        width: 350px; /* Base width reference */
+        transform-origin: bottom center;
+        transition: 
+            transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+            opacity 0.6s ease,
+            filter 0.6s ease;
+        will-change: transform, opacity, filter;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+    }
+
+    .char-card img {
+        width: 100%;
+        height: auto;
+        display: block;
+        /* Reflection */
+        -webkit-box-reflect: below 0px linear-gradient(to bottom, transparent 85%, rgba(255,255,255,0.15));
+        filter: drop-shadow(0 10px 20px rgba(0,0,0,0.8));
+    }
+
+    /* --- POSITIONS (The Morph Logic) --- */
+    /* Active Index = 0 (Left/Main)
+       Queue goes to the Right (1, 2, 3, 4)
+    */
+
+    /* POS 0: HERO (Main Selection) */
+    .pos-0 {
+        left: 10%; 
+        z-index: 100;
+        transform: scale(1.6);
+        opacity: 1;
+        filter: brightness(1.1);
+    }
+
+    /* POS 1: Second */
+    .pos-1 {
+        left: 30%;
+        z-index: 90;
+        transform: scale(1.2);
+        opacity: 0.9;
+        filter: brightness(0.7) grayscale(0.2);
+    }
+
+    /* POS 2: Third */
+    .pos-2 {
+        left: 45%;
+        z-index: 80;
+        transform: scale(0.9);
+        opacity: 0.7;
+        filter: brightness(0.5) grayscale(0.5);
+    }
+
+    /* POS 3: Fourth */
+    .pos-3 {
+        left: 56%;
+        z-index: 70;
+        transform: scale(0.65);
+        opacity: 0.5;
+        filter: brightness(0.4) grayscale(0.7);
+    }
+
+    /* POS 4: Fifth (Entering from right) */
+    .pos-4 {
+        left: 64%;
+        z-index: 60;
+        transform: scale(0.45);
+        opacity: 0.3;
+        filter: brightness(0.3) grayscale(0.9);
+    }
+
+    /* HIDDEN: Stacked to the right, waiting to enter pos-4 */
+    .pos-hidden {
+        left: 70%;
+        z-index: 0;
+        transform: scale(0);
+        opacity: 0;
+    }
+
+    /* EXIT: Leaving to the left (Old Hero) */
+    .pos-exit {
+        left: -20%; /* Fly off screen left */
+        z-index: 110;
+        transform: scale(1.8);
+        opacity: 0;
+        filter: blur(10px);
+    }
+
+    /* --- CONTROLS SECTION (Below Box) --- */
+    .controls-area {
+        margin-top: 25px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+        z-index: 10;
+    }
+
+    .nav-hint {
+        color: #666;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .music-btn {
+        background-color: #580000;
+        color: white;
+        border: 2px solid #ff3333;
+        padding: 12px 30px;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+        box-shadow: 0 0 15px rgba(139, 0, 0, 0.5);
+    }
+
+    .music-btn:hover {
+        background-color: #8b0000;
+        box-shadow: 0 0 25px rgba(255, 51, 51, 0.6);
+        transform: translateY(-2px);
+    }
+    
+    .music-btn.playing {
+        background-color: #ff3333;
+        color: black;
+        border-color: white;
+    }
+
+</style>
+</head>
+<body>
+
+    <h1>Please Select a Character</h1>
+
+    <div class="game-box" id="gameBox">
+        
+        <div class="info-panel" id="infoPanel">
+            <div class="event-name" id="eventName">Loading...</div>
+            <div class="match-name" id="matchName"></div>
+        </div>
+
+        <div class="stage" id="stageContainer">
+            </div>
+
+    </div>
+
+    <div class="controls-area">
+        <div class="nav-hint">Use Arrow Keys or Click to Rotate</div>
+        <button class="music-btn" id="musicBtn">Play Finn Bálor Theme Song</button>
+    </div>
+
+    <audio id="sfxSelect" src="https://image2url.com/r2/default/audio/1769580262799-f53e63f6-658f-4df6-ad01-ecd6f6ecfffd.mp3"></audio>
+    <audio id="bgMusic" src="https://image2url.com/r2/default/audio/1769580239756-2445b73c-820d-4d5b-aa13-c1227d3efe4e.mp3" loop></audio>
+
+<script>
+    // --- DATA ---
+    const data = [
+        { event: "WrestleMania 39 (2023)", match: "Edge vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/1-1.png" },
+        { event: "Extreme Rules (2021)", match: "Roman Reigns vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/2-1.png" },
+        { event: "WWE Super ShowDown (2019)", match: "Andrade vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/4-1.png" },
+        { event: "WrestleMania 35 (2019)", match: "Bobby Lashley vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/5.png" },
+        { event: "SummerSlam (2018)", match: "Baron Corbin vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/3-1.png" },
+        { event: "TLC: Tables, Ladders & Chairs (2017)", match: "AJ Styles vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/7.png" },
+        { event: "SummerSlam (2017)", match: "Bray Wyatt vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/8.png" },
+        { event: "SummerSlam (2016)", match: "Seth Rollins vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/9.png" },
+        { event: "Halloween Special (2016)", match: "Finn Balor as Orange Demon King", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/11.png" },
+        { event: "NXT TakeOver: The End (2016)", match: "Samoa Joe vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/10.png" },
+        { event: "NXT TakeOver: Dallas (2016)", match: "Samoa Joe vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/13.png" },
+        { event: "NXT TakeOver: London (2015)", match: "Samoa Joe vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/12.png" },
+        { event: "NXT TakeOver: Brooklyn (2015)", match: "Kevin Owens vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/6.png" },
+        { event: "Beast in the East (2015)", match: "Kevin Owens vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/14.png" },
+        { event: "NXT TakeOver: Unstoppable (2015)", match: "Tyler Breeze & Neville vs. Finn Bálor", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/15.png" },
+        { event: "NXT TakeOver: R Evolution (2014)", match: "The Ascension vs. Finn Bálor (The Demon King)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/16.png" },
+        { event: "Spider-Man 2099", match: "New Japan Pro-Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/24.png" },
+        { event: "Venom", match: "Insane Championship Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/20.png" },
+        { event: "Black Dove", match: "Original Design (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/17.png" },
+        { event: "Carnage Devitt", match: "New Japan Pro-Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/18.png" },
+        { event: "Spawn", match: "Preston City Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/22.png" },
+        { event: "Toxin", match: "International Pro Wrestling: UK (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/21.png" },
+        { event: "The Punisher", match: "Preston City Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/19.png" },
+        { event: "Anti-Venom", match: "Southside Wrestling Entertainment (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/25.png" },
+        { event: "Scarlet Spider", match: "Insane Championship Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/26.png" },
+        { event: "Joker Devitt", match: "PROGRESS Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/28.png" },
+        { event: "Freddy Krueger", match: "Insane Championship Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/27.png" },
+        { event: "Darth Maul", match: "Insane Championship Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/23.png" },
+        { event: "Hannibal Lecter", match: "PROGRESS Wrestling (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/29.png" },
+        { event: "Bane", match: "RevPro (2014)", img: "https://onlyslamsbyregal.wordpress.com/wp-content/uploads/2026/01/30.png" }
+    ];
+
+    // --- SETUP ---
+    const stage = document.getElementById('stageContainer');
+    const eventEl = document.getElementById('eventName');
+    const matchEl = document.getElementById('matchName');
+    const sfx = document.getElementById('sfxSelect');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('musicBtn');
+    const gameBox = document.getElementById('gameBox');
+
+    let activeIndex = 0;
+    const cardElements = [];
+
+    // Initialize Card Elements in DOM
+    function init() {
+        data.forEach((item, i) => {
+            const card = document.createElement('div');
+            card.className = 'char-card';
+            // Preload logic can be added here, but simple src works for modern browsers
+            const img = document.createElement('img');
+            img.src = item.img;
+            img.alt = item.event;
+            card.appendChild(img);
+            stage.appendChild(card);
+            cardElements.push(card);
+        });
+
+        // Initial Layout
+        updateCarousel(false);
+    }
+
+    // --- LOGIC ---
+    function updateCarousel(playSfx = true) {
+        if(playSfx) {
+            sfx.currentTime = 0;
+            sfx.play().catch(e => {});
+        }
+
+        // Update Text
+        const currentData = data[activeIndex];
+        // Trigger reflow for text animation reset
+        eventEl.style.animation = 'none';
+        matchEl.style.animation = 'none';
+        eventEl.offsetHeight; /* trigger reflow */
+        matchEl.offsetHeight; 
+        eventEl.style.animation = 'fadeText 0.5s forwards';
+        matchEl.style.animation = 'fadeText 0.5s 0.1s forwards';
+
+        eventEl.textContent = currentData.event;
+        matchEl.textContent = currentData.match;
+
+        // Update Visual Positions of Images
+        const total = data.length;
+        
+        cardElements.forEach((card, i) => {
+            // Calculate distance from active index considering wrapping
+            // We want activeIndex to be pos-0
+            // activeIndex + 1 to be pos-1
+            // etc.
+            
+            let posClass = 'pos-hidden';
+            
+            // Logic to find relative position in a circular list
+            // "diff" is how far ahead 'i' is from 'activeIndex'
+            let diff = (i - activeIndex + total) % total;
+
+            if (diff === 0) posClass = 'pos-0';
+            else if (diff === 1) posClass = 'pos-1';
+            else if (diff === 2) posClass = 'pos-2';
+            else if (diff === 3) posClass = 'pos-3';
+            else if (diff === 4) posClass = 'pos-4';
+            else if (diff === total - 1) posClass = 'pos-exit'; // The one just behind 0 (the old 0)
+
+            card.className = `char-card ${posClass}`;
+        });
+    }
+
+    function nextCharacter() {
+        activeIndex = (activeIndex + 1) % data.length;
+        updateCarousel(true);
+    }
+
+    function prevCharacter() {
+        activeIndex = (activeIndex - 1 + data.length) % data.length;
+        updateCarousel(true);
+    }
+
+    // --- CONTROLS ---
+    
+    // Music Toggle
+    bgMusic.volume = 0.6; // 60% volume
+    
+    musicBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent rotation when clicking button
+        if (bgMusic.paused) {
+            bgMusic.play();
+            musicBtn.textContent = "Pause Theme Song";
+            musicBtn.classList.add('playing');
+        } else {
+            bgMusic.pause();
+            musicBtn.textContent = "Play Finn Bálor Theme Song";
+            musicBtn.classList.remove('playing');
+        }
+    });
+
+    // Interaction Inputs
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') nextCharacter();
+        if (e.key === 'ArrowLeft') prevCharacter();
+    });
+
+    // Click anywhere on box to rotate (except button)
+    gameBox.addEventListener('click', () => {
+        nextCharacter();
+    });
+
+    // Run
+    init();
+
+</script>
+</body>
+</html>
